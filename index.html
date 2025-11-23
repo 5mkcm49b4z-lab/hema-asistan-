@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HemaAsistan</title>
+    <style>
+        :root {
+            --primary: #c62828;
+            --secondary: #1565c0;
+            --bg: #f4f6f8;
+            --white: #ffffff;
+            --text: #263238;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            margin: 0; padding: 0; padding-bottom: 80px;
+            color: var(--text); user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #b71c1c);
+            color: white; padding: 15px; text-align: center;
+            font-weight: 700; font-size: 1.2rem;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+            position: sticky; top: 0; z-index: 100;
+        }
+
+        .tab-content { display: none; padding: 15px; animation: fadeIn 0.2s ease-out; }
+        .active-tab { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* KARTLAR */
+        .card {
+            background: var(--white); padding: 15px; border-radius: 12px;
+            margin-bottom: 15px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card h3 { 
+            margin-top: 0; color: var(--secondary); font-size: 0.95rem; text-transform: uppercase; 
+            border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 12px;
+        }
+        .card h4 { margin: 10px 0 5px 0; font-size: 0.9rem; color: #546e7a; font-weight: 600; }
+
+        /* SAYAÇ */
+        .counter-display { text-align: center; }
+        .total-num { font-size: 3.5rem; font-weight: 800; color: var(--secondary); line-height: 1; margin: 5px 0;}
+        .progress-bar { height: 8px; background: #e0e0e0; border-radius: 4px; overflow: hidden; margin-top: 5px; }
+        .progress-fill { height: 100%; background: var(--secondary); width: 0%; transition: width 0.2s; }
+
+        .grid-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .btn-count {
+            background: var(--white); border: none; padding: 15px; border-radius: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05); cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; position: relative;
+            transition: transform 0.1s;
+        }
+        .btn-count:active { transform: scale(0.96); background: #f5f5f5; }
+        
+        /* GÖRSEL AYARLARI */
+        .cell-img { 
+            width: 70px; height: 70px; border-radius: 50%; object-fit: cover; 
+            margin-bottom: 8px; border: 3px solid #eee; pointer-events: none; background: #eee;
+        }
+        /* Kenarlık Renkleri */
+        .neu .cell-img { border-color: #ffcc80; }
+        .lym .cell-img { border-color: #90caf9; }
+        .mono .cell-img { border-color: #ce93d8; }
+        .eos .cell-img { border-color: #f48fb1; }
+        .bazo .cell-img { border-color: #9fa8da; }
+
+        .cell-name { font-size: 0.8rem; font-weight: 700; color: #555; }
+        .cell-val { font-size: 1.2rem; font-weight: 800; color: var(--secondary); margin-top: 2px;}
+
+        /* FORM ELEMANLARI */
+        input[type="text"], select, textarea {
+            width: 100%; padding: 12px; border: 1px solid #cfd8dc; border-radius: 8px;
+            font-size: 0.95rem; margin-bottom: 10px; box-sizing: border-box; background: #fafafa;
+        }
+        
+        /* Radyo Scroll */
+        .radio-scroll { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 5px; scrollbar-width: none; }
+        .radio-scroll::-webkit-scrollbar { display: none; }
+        .radio-opt {
+            flex: 0 0 auto; min-width: 60px; text-align: center; padding: 8px 12px; border-radius: 20px;
+            font-size: 0.8rem; background: #eceff1; color: #546e7a; font-weight: 600; cursor: pointer;
+        }
+        .radio-opt.selected { background: var(--secondary); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
+
+        /* Checkbox */
+        .checkbox-row {
+            display: flex; align-items: center; padding: 10px; background: #fafafa;
+            margin-bottom: 6px; border-radius: 8px; border: 1px solid #eceff1;
+        }
+        .checkbox-row input { transform: scale(1.3); margin-right: 12px; accent-color: var(--secondary); }
+        .checkbox-row label { flex: 1; font-size: 0.9rem; color: #37474f; }
+
+        /* Gizli Input */
+        .hidden-input { display: none; margin-top: 5px; margin-left: 35px; width: calc(100% - 35px); }
+        .show-input { display: block; animation: slideDown 0.2s; }
+        @keyframes slideDown { from {opacity: 0; transform: translateY(-5px);} to {opacity: 1; transform: translateY(0);} }
+
+        /* Butonlar */
+        .btn-share {
+            width: 100%; padding: 16px; background: linear-gradient(45deg, #1565c0, #0d47a1);
+            color: white; border: none; border-radius: 12px; font-size: 1.1rem;
+            font-weight: 700; margin-top: 10px; box-shadow: 0 4px 12px rgba(13, 71, 161, 0.3);
+            display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer;
+        }
+
+        /* Navigasyon (2'li) */
+        nav {
+            position: fixed; bottom: 0; width: 100%; background: var(--white);
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05); display: flex; 
+            padding: 10px 0; z-index: 1000; border-top: 1px solid #eceff1;
+        }
+        .nav-item { text-align: center; color: #b0bec5; font-size: 0.8rem; flex: 1; padding: 5px; cursor: pointer;}
+        .nav-item.active { color: var(--secondary); font-weight: 700; }
+        .nav-icon { font-size: 1.5rem; display: block; margin-bottom: 2px; }
+
+        #toast {
+            visibility: hidden; min-width: 200px; background-color: #333; color: #fff; text-align: center; 
+            border-radius: 50px; padding: 12px; position: fixed; z-index: 200; left: 50%; bottom: 80px; 
+            transform: translateX(-50%); opacity: 0; transition: opacity 0.3s;
+        }
+        #toast.show { visibility: visible; opacity: 1; }
+    </style>
+</head>
+<body>
+
+<header>HemaAsistan</header>
+
+<!-- SAYAÇ SAYFASI -->
+<div id="tab-counter" class="tab-content active-tab">
+    <div class="card counter-display">
+        <div class="total-num" id="totalCount">0</div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <div style="display:flex; justify-content:space-between; font-size:0.75rem; color:#90a4ae; margin-top:5px;">
+            <span>0</span><span>Hedef: 100</span>
+        </div>
+    </div>
+
+    <div class="grid-buttons">
+        <button class="btn-count neu" onclick="countCell('neu')">
+            <!-- DOSYA İSİMLERİNİZE GÖRE DÜZENLENDİ -->
+            <img src="img/neutrophil.jpg" class="cell-img" onerror="this.style.display='none'">
+            <span class="cell-name">NÖTROFİL</span> <span class="cell-val" id="val-neu">0</span>
+        </button>
+        <button class="btn-count lym" onclick="countCell('lym')">
+            <img src="img/lymphocyte.jpg" class="cell-img" onerror="this.style.display='none'">
+            <span class="cell-name">LENFOSİT</span> <span class="cell-val" id="val-lym">0</span>
+        </button>
+        <button class="btn-count mono" onclick="countCell('mono')">
+            <img src="img/monocyte.jpg" class="cell-img" onerror="this.style.display='none'">
+            <span class="cell-name">MONOSİT</span> <span class="cell-val" id="val-mono">0</span>
+        </button>
+        <button class="btn-count eos" onclick="countCell('eos')">
+            <img src="img/eosinophil.jpg" class="cell-img" onerror="this.style.display='none'">
+            <span class="cell-name">EOZİNOFİL</span> <span class="cell-val" id="val-eos">0</span>
+        </button>
+        <button class="btn-count bazo" onclick="countCell('bazo')">
+            <img src="img/basophil.jpg" class="cell-img" onerror="this.style.display='none'">
+            <span class="cell-name">BAZOFİL</span> <span class="cell-val" id="val-bazo">0</span>
+        </button>
+        <button class="btn-count" style="background:#eceff1;" onclick="undoLast()">
+            <div style="width:60px; height:60px; display:flex; align-items:center; justify-content:center; font-size:1.8rem; background:#ddd; border-radius:50%; color:#555;">↩️</div>
+            <span class="cell-name">GERİ AL</span>
+        </button>
+    </div>
+
+    <div style="display:flex; gap:10px; margin-top:20px;">
+        <button onclick="resetCounter()" style="flex:1; padding:15px; border:none; background:#ffcdd2; color:#b71c1c; border-radius:12px; font-weight:bold;">Sıfırla</button>
+        <button onclick="switchTab('tab-form')" style="flex:2; padding:15px; border:none; background:var(--secondary); color:white; border-radius:12px; font-weight:bold;">Rapor Formu ➡️</button>
+    </div>
+</div>
+
+<!-- FORM SAYFASI -->
+<div id="tab-form" class="tab-content">
+    <div class="card">
+        <h3>1. KİMLİK & KLİNİK</h3>
+        <input type="text" id="drName" placeholder="Dr. Adı Soyadı">
+        <input type="text" id="patientInfo" placeholder="Hasta Adı / Protokol No">
+        
+        <label style="font-size:0.85rem; color:#555;">Endikasyon:</label>
+        <select id="indication" onchange="toggleIndicationOther(this)">
+            <option value="Rutin Kontrol">Rutin Kontrol</option>
+            <option value="Anemi Araştırması">Anemi Araştırması</option>
+            <option value="Enfeksiyon">Enfeksiyon</option>
+            <option value="Trombositopeni">Trombositopeni</option>
+            <option value="Lösemi Şüphesi">Lösemi Şüphesi</option>
+            <option value="Pansitopeni">Pansitopeni</option>
+            <option value="Diğer">Diğer...</option>
+        </select>
+        <input type="text" id="indicationOther" class="hidden-input" placeholder="Endikasyon giriniz...">
+    </div>
+
+    <div class="card" style="background:#e3f2fd; border:1px solid #bbdefb;">
+        <h3>2. FORMÜL LÖKOSİT (Otomatik)</h3>
+        <div style="font-family:monospace; font-weight:700; color:#0d47a1;">
+            Nöt:%<span id="res-neu">0</span> Lenf:%<span id="res-lym">0</span> Mono:%<span id="res-mono">0</span><br>
+            Eoz:%<span id="res-eos">0</span> Baz:%<span id="res-bazo">0</span>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>3. ERİTROSİT MORFOLOJİSİ</h3>
+        
+        <h4>Mikrositoz</h4>
+        <div class="radio-scroll" id="grp-mikro">
+            <div class="radio-opt selected" onclick="setRadio('mikro', 'Yok', this)">Yok</div>
+            <div class="radio-opt" onclick="setRadio('mikro', 'Hafif (+)', this)">Hafif</div>
+            <div class="radio-opt" onclick="setRadio('mikro', 'Belirgin (++)', this)">Belirgin</div>
+        </div>
+
+        <h4>Makrositoz</h4>
+        <div class="radio-scroll" id="grp-makro">
+            <div class="radio-opt selected" onclick="setRadio('makro', 'Yok', this)">Yok</div>
+            <div class="radio-opt" onclick="setRadio('makro', 'Hafif (+)', this)">Hafif</div>
+            <div class="radio-opt" onclick="setRadio('makro', 'Belirgin (++)', this)">Belirgin</div>
+        </div>
+
+        <h4>Hipokromi</h4>
+        <div class="radio-scroll" id="grp-hipo">
+            <div class="radio-opt selected" onclick="setRadio('hipo', 'Yok', this)">Yok</div>
+            <div class="radio-opt" onclick="setRadio('hipo', 'Hafif (+)', this)">Hafif</div>
+            <div class="radio-opt" onclick="setRadio('hipo', 'Belirgin (++)', this)">Belirgin</div>
+        </div>
+
+        <h4>Polikromazi</h4>
+        <div class="radio-scroll" id="grp-poli">
+            <div class="radio-opt selected" onclick="setRadio('poli', 'Yok', this)">Yok</div>
+            <div class="radio-opt" onclick="setRadio('poli', 'Hafif (+)', this)">Hafif</div>
+            <div class="radio-opt" onclick="setRadio('poli', 'Belirgin (++)', this)">Belirgin</div>
+        </div>
+
+        <h4>Anizositoz</h4>
+        <div class="radio-scroll" id="grp-anizo">
+            <div class="radio-opt selected" onclick="setRadio('anizo', 'Yok', this)">Yok</div>
+            <div class="radio-opt" onclick="setRadio('anizo', 'Hafif (+)', this)">Hafif</div>
+            <div class="radio-opt" onclick="setRadio('anizo', 'Belirgin (++)', this)">Belirgin</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3>4. POİKİLOSİTOZ (Şekil)</h3>
+        <div class="checkbox-row"><input type="checkbox" value="Target (Hedef) Hücre" class="chk-rbc"><label>Target (Hedef) Hücre</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Dakryosit (Gözyaşı)" class="chk-rbc"><label>Dakryosit (Gözyaşı)</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Şistosit (Fragmente)" class="chk-rbc"><label>Şistosit (Fragmente)</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Ekinosit" class="chk-rbc"><label>Ekinosit</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Eliptosit" class="chk-rbc"><label>Eliptosit</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Sferosit" class="chk-rbc"><label>Sferosit</label></div>
+        
+        <!-- Diğer Seçeneği -->
+        <div class="checkbox-row">
+            <input type="checkbox" onchange="toggleInput('poiOtherInput', this)" class="chk-rbc-other">
+            <label>Diğer Şekil</label>
+        </div>
+        <input type="text" id="poiOtherInput" class="hidden-input" placeholder="Hangi şekil? (Örn: Stomatosit)">
+    </div>
+
+    <div class="card">
+        <h3>5. DİĞER KRİTİK BULGULAR</h3>
+        <div class="checkbox-row"><input type="checkbox" value="Toksik Granülasyon" class="chk-crit"><label>Toksik Granülasyon</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Hipersegmentasyon" class="chk-crit"><label>Hipersegmentasyon</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Dev Trombosit" class="chk-crit"><label>Dev Trombosit</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="Rulo Formasyonu" class="chk-crit"><label>Rulo Formasyonu</label></div>
+        <div class="checkbox-row"><input type="checkbox" value="İnklüzyon Cisimciği" class="chk-crit"><label>İnklüzyon Cisimciği</label></div>
+        
+        <!-- Diğer Seçeneği -->
+        <div class="checkbox-row">
+            <input type="checkbox" onchange="toggleInput('critOtherInput', this)" class="chk-crit-other">
+            <label>Diğer Bulgu</label>
+        </div>
+        <input type="text" id="critOtherInput" class="hidden-input" placeholder="Bulgu nedir? (Örn: Auer çubuğu)">
+    </div>
+
+    <div class="card" style="border-left:5px solid var(--secondary);">
+        <h3>6. SONUÇ & YORUM</h3>
+        <textarea id="diagnosis" rows="4" placeholder="Ön tanı ve klinik korelasyon notunuz..."></textarea>
+    </div>
+
+    <button class="btn-share" onclick="copyReport()">
+        📋 RAPORU OLUŞTUR VE KOPYALA
+    </button>
+</div>
+
+<nav>
+    <div class="nav-item active" onclick="switchTab('tab-counter')" id="nav-counter">
+        <span class="nav-icon">🧮</span>SAYAÇ
+    </div>
+    <div class="nav-item" onclick="switchTab('tab-form')" id="nav-form">
+        <span class="nav-icon">📝</span>RAPOR FORMU
+    </div>
+</nav>
+
+<div id="toast">Rapor Pano'ya Kopyalandı!</div>
+
+<script>
+    // --- SAYAÇ ---
+    let counts = { neu: 0, lym: 0, mono: 0, eos: 0, bazo: 0 };
+    let total = 0;
+    let historyStack = [];
+
+    function countCell(type) {
+        if (total >= 100) { alert("100 hücre tamamlandı!"); return; }
+        historyStack.push(type); counts[type]++; total++; updateUI();
+        if (navigator.vibrate) navigator.vibrate(40);
+        if (total === 100) {
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+            setTimeout(() => { switchTab('tab-form'); }, 500);
+        }
+    }
+
+    function undoLast() {
+        if (historyStack.length === 0) return;
+        let lastType = historyStack.pop(); counts[lastType]--; total--; updateUI();
+    }
+
+    function resetCounter() {
+        if(!confirm("Sıfırlansın mı?")) return;
+        counts = { neu: 0, lym: 0, mono: 0, eos: 0, bazo: 0 }; total = 0; historyStack = []; updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('totalCount').innerText = total;
+        document.getElementById('progressFill').style.width = total + '%';
+        ['neu', 'lym', 'mono', 'eos', 'bazo'].forEach(t => {
+            document.getElementById('val-' + t).innerText = counts[t];
+            document.getElementById('res-' + t).innerText = counts[t];
+        });
+    }
+
+    // --- FORM İŞLEMLERİ ---
+    let radioSelections = { mikro: 'Yok', makro: 'Yok', hipo: 'Yok', poli: 'Yok', anizo: 'Yok' };
+
+    function setRadio(group, value, el) {
+        radioSelections[group] = value;
+        document.querySelectorAll(`#grp-${group} .radio-opt`).forEach(d => d.classList.remove('selected'));
+        el.classList.add('selected');
+    }
+
+    // Diğer Endikasyon
+    function toggleIndicationOther(selectEl) {
+        const inputEl = document.getElementById('indicationOther');
+        if (selectEl.value === 'Diğer') {
+            inputEl.classList.add('show-input');
+            inputEl.focus();
+        } else {
+            inputEl.classList.remove('show-input');
+        }
+    }
+
+    // Diğer Checkbox
+    function toggleInput(inputId, checkbox) {
+        const inputEl = document.getElementById(inputId);
+        if (checkbox.checked) {
+            inputEl.classList.add('show-input');
+            inputEl.focus();
+        } else {
+            inputEl.classList.remove('show-input');
+        }
+    }
+
+    // --- RAPOR OLUŞTURMA ---
+    function copyReport() {
+        let dr = document.getElementById('drName').value || "Belirtilmedi";
+        let patient = document.getElementById('patientInfo').value || "Belirtilmedi";
+        let indication = document.getElementById('indication').value;
+        if (indication === 'Diğer') indication = document.getElementById('indicationOther').value || "Diğer";
+
+        // Morfoloji Metni
+        let rbcMorph = [];
+        if(radioSelections.mikro !== 'Yok') rbcMorph.push(`Mikrositoz ${radioSelections.mikro}`);
+        if(radioSelections.makro !== 'Yok') rbcMorph.push(`Makrositoz ${radioSelections.makro}`);
+        if(radioSelections.hipo !== 'Yok') rbcMorph.push(`Hipokromi ${radioSelections.hipo}`);
+        if(radioSelections.poli !== 'Yok') rbcMorph.push(`Polikromazi ${radioSelections.poli}`);
+        if(radioSelections.anizo !== 'Yok') rbcMorph.push(`Anizositoz ${radioSelections.anizo}`);
+        if(rbcMorph.length === 0) rbcMorph.push("Normokrom, Normositer");
+
+        // Poikilositoz
+        let poiFindings = Array.from(document.querySelectorAll('.chk-rbc:checked')).map(e => e.value);
+        const poiOtherChk = document.querySelector('.chk-rbc-other');
+        if (poiOtherChk && poiOtherChk.checked) {
+            let val = document.getElementById('poiOtherInput').value;
+            if (val) poiFindings.push(val);
+        }
+        if (poiFindings.length === 0) poiFindings.push("Belirgin poikilositoz izlenmedi");
+
+        // Kritik Bulgular
+        let critFindings = Array.from(document.querySelectorAll('.chk-crit:checked')).map(e => e.value);
+        const critOtherChk = document.querySelector('.chk-crit-other');
+        if (critOtherChk && critOtherChk.checked) {
+            let val = document.getElementById('critOtherInput').value;
+            if (val) critFindings.push(val);
+        }
+        if (critFindings.length === 0) critFindings.push("Ek özellik yok");
+
+        let diagnosis = document.getElementById('diagnosis').value || "-";
+        let date = new Date().toLocaleDateString('tr-TR');
+
+        let reportText = `🔬 *PERİFERİK YAYMA DEĞERLENDİRMESİ*\n` +
+            `📅 Tarih: ${date}\n` +
+            `👨‍⚕️ Hekim: ${dr}\n` +
+            `👤 Hasta: ${patient}\n` +
+            `❓ Endikasyon: ${indication}\n` +
+            `----------------------------------\n` +
+            `📊 *FORMÜL LÖKOSİT* (100 Hücre)\n` +
+            `• Nötrofil: %${counts.neu}\n` +
+            `• Lenfosit: %${counts.lym}\n` +
+            `• Monosit: %${counts.mono}\n` +
+            `• Eozinofil: %${counts.eos}\n` +
+            `• Bazofil: %${counts.bazo}\n` +
+            `----------------------------------\n` +
+            `📝 *MORFOLOJİK BULGULAR*\n\n` +
+            `🔴 *Eritrosit:* ${rbcMorph.join(', ')}\n` +
+            `🔹 *Şekil:* ${poiFindings.join(', ')}\n\n` +
+            `⚠️ *Kritik / Diğer:* ${critFindings.join(', ')}\n` +
+            `----------------------------------\n` +
+            `✅ *SONUÇ / YORUM:*\n${diagnosis}`;
+
+        if (navigator.share) {
+            navigator.share({ title: 'HemaAsistan Raporu', text: reportText }).catch(console.error);
+        } else {
+            navigator.clipboard.writeText(reportText).then(() => {
+                showToast();
+            }).catch(err => {
+                alert("Kopyalanamadı. Manuel seçiniz:\n\n" + reportText);
+            });
+        }
+    }
+
+    function showToast() {
+        let x = document.getElementById("toast");
+        x.className = "show";
+        setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
+    }
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active-tab'));
+        document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active-tab');
+        document.getElementById(tabId.replace('tab-', 'nav-')).classList.add('active');
+        window.scrollTo(0,0);
+    }
+</script>
+
+</body>
+</html>
